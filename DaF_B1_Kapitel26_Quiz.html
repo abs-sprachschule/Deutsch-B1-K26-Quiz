@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaF B1 – Kapitel 26: Eine Stelle in Dresden</title>
+  <style>
+    :root {
+      --paper-bg: #ede9dd;
+      --brand-blue: #0087c1;
+      --brand-blue-dark: #006b99;
+      --surface: rgba(255, 253, 249, 0.96);
+      --text: #222222;
+      --muted: #57534e;
+      --border: #d8d1c1;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --shadow: 0 10px 28px -6px rgba(45, 38, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper-bg);
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(230,225,215,0.3) 100%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 80px 80px 80px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Wasserzeichen (NUR in der Mitte, im Vordergrund) */
+    .watermark-mid {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      height: 600px;
+      background-image: url('abs-logo.jpeg');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Vertikale Schrift und Linien */
+    .margin-rail-left, .margin-rail-right {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .margin-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #000000;
+      white-space: nowrap;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .margin-rail-line {
+      width: 3px;
+      background-color: var(--brand-blue);
+      border-radius: 999px;
+    }
+
+    /* Links: Erst Schrift, dann Linie */
+    .margin-rail-left { left: 25px; }
+    .margin-rail-left .margin-rail-text {
+      transform: rotate(180deg);
+      margin-right: 8px;
+    }
+
+    /* Rechts: Erst Linie, dann Schrift */
+    .margin-rail-right { right: 25px; }
+    .margin-rail-right .margin-rail-text {
+      margin-left: 8px;
+    }
+
+    .book-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-area { display: flex; align-items: center; gap: 1rem; }
+    .logo-area img { height: 60px; width: auto; object-fit: contain; }
+    
+    .title-area h1 { font-size: 1.3rem; margin: 0; color: #1e293b; }
+    .title-area .badge { display: inline-block; font-size: 0.75rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 2px 10px; border-radius: 99px; margin-bottom: 6px; border: 1px solid rgba(0,135,193,0.25); }
+    
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    .qr-container { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .qr-container img { width: 55px; height: 55px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: white; object-fit: contain; }
+
+    .score-area { text-align: right; background: #f9f8f4; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .score-area .label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; }
+    .score-area .val { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .score-area .val span.ok { color: var(--ok); }
+    .reset-btn { margin-top: 6px; background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; width: 100%; font-weight: bold; color: var(--muted); transition: 0.2s; }
+    .reset-btn:hover { background: #f0f0f0; }
+
+    /* Rubriken Filter */
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .cat-btn { padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f4f1e8; color: #1e293b; transition: 0.2s; }
+    .cat-btn:hover { background: #e6e0d1; }
+    .cat-btn.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+
+    /* Frage */
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .q-num { font-size: 0.9rem; font-weight: bold; background: #1e293b; color: white; padding: 6px 12px; border-radius: 8px; }
+    .q-cat { font-size: 0.9rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 6px 12px; border-radius: 8px; }
+    
+    .q-text { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin: 0 0 2rem 0; line-height: 1.4; }
+
+    /* Audio Box */
+    .audio-box { background: #f9f8f4; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 2rem; }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .audio-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: #1e293b; transition: 0.2s; }
+    .audio-btn:hover { background: #f4f1e8; }
+    .audio-btn.primary { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+    .audio-btn.primary:hover { background: var(--brand-blue-dark); }
+    .transcript { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; color: #333; display: none; }
+
+    /* Optionen */
+    .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+    .opt-btn { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border); background: white; text-align: left; cursor: pointer; font-size: 1.05rem; color: #1e293b; transition: all 0.2s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--brand-blue); background: rgba(0,135,193,0.05); transform: translateX(4px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f1e8; border: 1px solid var(--border); font-size: 1rem; font-weight: bold; flex-shrink: 0; }
+    
+    .opt-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: bold; }
+    .opt-btn.correct .opt-letter { background: var(--ok); color: white; border-color: var(--ok); }
+    .opt-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .opt-btn.wrong .opt-letter { background: var(--err); color: white; border-color: var(--err); }
+    .opt-btn.disabled { opacity: 0.5; background: #f4f1e8; }
+
+    /* Feedback */
+    .feedback { padding: 20px; border-radius: 12px; font-size: 1rem; margin-bottom: 2rem; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+    .feedback.err { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err); }
+    .feedback .head { font-weight: bold; margin-bottom: 6px; font-size: 1.1rem; }
+    .feedback .desc { color: #333; }
+
+    /* Weiter Button */
+    .next-btn-container { display: flex; justify-content: flex-end; }
+    .btn-next { padding: 14px 40px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; background: var(--brand-blue); color: white; border: none; transition: background 0.2s; display: none; }
+    .btn-next:hover { background: var(--brand-blue-dark); }
+
+    /* Footer (Adresse unten) */
+    .fixed-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(237, 233, 221, 0.95);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 25;
+    }
+
+    /* Ergebnisse */
+    .result-screen { text-align: center; padding: 4rem 1rem; display: none; }
+    .result-screen h2 { font-size: 2.5rem; color: var(--brand-blue-dark); margin-bottom: 1rem; }
+    .result-screen p { font-size: 1.3rem; margin-bottom: 2rem; }
+    .result-screen .btn-next { display: inline-block; }
+
+    @media (max-width: 900px) {
+      body { padding: 10px 35px 80px 35px; }
+      .margin-rail-left { left: 5px; }
+      .margin-rail-right { right: 5px; }
+      .margin-rail-text { font-size: 0.55rem; }
+      .paper-card { padding: 1.5rem; }
+      .q-text { font-size: 1.2rem; }
+      .opt-btn { padding: 12px; font-size: 0.95rem; }
+      .logo-area img { height: 40px; }
+      .header-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Wasserzeichen (Nur Mitte, Vordergrund) -->
+  <div class="watermark-mid"></div>
+
+  <!-- Linke Seite: Erst Schrift, dann Linie -->
+  <div class="margin-rail-left" aria-hidden="true">
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+    <span class="margin-rail-line"></span>
+  </div>
+
+  <!-- Rechte Seite: Erst Linie, dann Schrift -->
+  <div class="margin-rail-right" aria-hidden="true">
+    <span class="margin-rail-line"></span>
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+  </div>
+
+  <div class="book-shell">
+    <!-- Header -->
+    <header class="paper-card" id="main-header">
+      <div class="header-top">
+        <div class="logo-area">
+          <img src="abs-logo.jpeg" alt="ABS Logo">
+          <div class="title-area">
+            <div class="badge">DaF kompakt neu B1 • Kapitel 26</div>
+            <h1>Eine Stelle in Dresden</h1>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- QR Code oben links vom Punkte Feld -->
+          <div class="qr-container">
+            <a href="https://instagram.com/abs.sprachzentrum" target="_blank">
+              <img src="qr-code.png" alt="QR Code Instagram">
+            </a>
+          </div>
+          
+          <div class="score-area">
+            <div class="label">Punkte / Max.</div>
+            <div class="val"><span id="score-val" class="ok">0</span> / <span id="max-score-val">65</span></div>
+            <button id="reset-btn" class="reset-btn">Neu starten</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Rubriken Filter -->
+      <div id="category-tabs" class="categories"></div>
+    </header>
+
+    <!-- Fragen Container -->
+    <main id="quiz-container" class="paper-card">
+      <div id="question-view">
+        <div class="question-header">
+          <span class="q-num" id="q-num">Frage 1 / 65</span>
+          <span class="q-cat" id="q-cat">Kategorie</span>
+        </div>
+        
+        <h2 class="q-text" id="q-text">Frage Text...</h2>
+        
+        <div id="audio-container"></div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div id="feedback-container"></div>
+        
+        <div class="next-btn-container">
+          <button id="next-btn" class="btn-next">Weiter</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis Ansicht -->
+      <div id="result-view" class="result-screen">
+        <h2>Quiz beendet!</h2>
+        <p>Du hast <strong id="final-score">0</strong> von <span id="final-max">65</span> Punkten erreicht.</p>
+        <button class="btn-next" onclick="location.reload()">Nochmal versuchen</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer (Adresse unten) -->
+  <div class="fixed-bottom-bar">
+    © ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra
+  </div>
+
+  <script>
+    const CATEGORIES = ["Alle Rubriken", "Hörverstehen", "Leseverstehen", "Grammatik", "Wortschatz", "Lückentext"];
+
+    const QUESTIONS = [
+      // --- HÖRVERSTEHEN (15 Fragen) ---
+      { id: 1, category: "Hörverstehen", prompt: "Hören Sie das Gespräch. Wie fühlt sich Christian an seinem ersten Arbeitstag?", audioText: "Christian: Guten Morgen, Herr Dr. Baumann. Ich bin ein bisschen nervös, aber ich freue mich sehr auf die Arbeit.", transcript: "Christian: Guten Morgen, Herr Dr. Baumann. Ich bin ein bisschen nervös, aber ich freue mich sehr auf die Arbeit.", options: ["Er ist gelangweilt.", "Er ist nervös, freut sich aber.", "Er ist wütend.", "Er ist krank."], correctIndex: 1, explanation: "Christian sagt: „Ich bin ein bisschen nervös, aber ich freue mich sehr auf die Arbeit.“" },
+      { id: 2, category: "Hörverstehen", prompt: "Was hat Christian sich in der Personalabteilung zeigen lassen?", audioText: "Christian: Ich habe mir auch schon das Intranet zeigen lassen.", transcript: "Christian: Ich habe mir auch schon das Intranet zeigen lassen.", options: ["Das Internet", "Das Intranet", "Die Kantine", "Den Parkplatz"], correctIndex: 1, explanation: "Christian sagt: „Ich habe mir auch schon das Intranet zeigen lassen.“" },
+      { id: 3, category: "Hörverstehen", prompt: "Was braucht Christian noch und wo bekommt er es?", audioText: "Dr. Baumann: Lassen Sie sich dort die Passwörter geben!", transcript: "Dr. Baumann: Lassen Sie sich dort die Passwörter geben!", options: ["Einen Schlüssel (vom Hausmeister)", "Passwörter (in der IT-Abteilung)", "Ein Handy (von der Personalabteilung)", "Ein Auto (von der Firma)"], correctIndex: 1, explanation: "Dr. Baumann sagt: „Lassen Sie sich dort die Passwörter geben!“" },
+      { id: 4, category: "Hörverstehen", prompt: "Warum möchte Christian einen Tag frei haben?", audioText: "Christian: Ich möchte einen Tag frei haben, weil ich umziehen muss.", transcript: "Christian: Ich möchte einen Tag frei haben, weil ich umziehen muss.", options: ["Er ist krank.", "Er muss umziehen.", "Er hat Urlaub.", "Er möchte seine Familie besuchen."], correctIndex: 1, explanation: "Christian sagt: „... weil ich umziehen muss.“" },
+      { id: 5, category: "Hörverstehen", prompt: "Was muss Christian mit seinem Urlaubsantrag machen?", audioText: "Dr. Baumann: Sie können ihn dann noch der Personalabteilung zukommen lassen.", transcript: "Dr. Baumann: Sie können ihn dann noch der Personalabteilung zukommen lassen.", options: ["Er muss ihn der Personalabteilung schicken.", "Er muss ihn vernichten.", "Er muss ihn unterschreiben und abheften.", "Er muss ihn dem Chef geben."], correctIndex: 0, explanation: "Dr. Baumann sagt: „Sie können ihn dann noch der Personalabteilung zukommen lassen.“" },
+      { id: 6, category: "Hörverstehen", prompt: "Was ist das Intranet?", audioText: "Dr. Baumann: Das Intranet ist unser internes Netzwerk. Dort finden Sie alle Informationen für Mitarbeiter.", transcript: "Dr. Baumann: Das Intranet ist unser internes Netzwerk. Dort finden Sie alle Informationen für Mitarbeiter.", options: ["Das Internet", "Ein internes Netzwerk der Firma", "Ein Telefon", "Ein Computer"], correctIndex: 1, explanation: "Das Intranet ist das interne Netzwerk der Firma." },
+      { id: 7, category: "Hörverstehen", prompt: "Was ist ein „Passwort“?", audioText: "Dr. Baumann: Sie brauchen ein Passwort, um sich im System anzumelden.", transcript: "Dr. Baumann: Sie brauchen ein Passwort, um sich im System anzumelden.", options: ["Ein Wort zum Login", "Ein Ausweis", "Ein Schlüssel", "Ein Vertrag"], correctIndex: 0, explanation: "Ein Passwort ist ein geheimes Wort zur Authentifizierung." },
+      { id: 8, category: "Hörverstehen", prompt: "Was ist die „Personalabteilung“?", audioText: "Dr. Baumann: Die Personalabteilung kümmert sich um alle Fragen zu Mitarbeitern.", transcript: "Dr. Baumann: Die Personalabteilung kümmert sich um alle Fragen zu Mitarbeitern.", options: ["Die Abteilung für Personalfragen", "Die Abteilung für Produktion", "Die Abteilung für Marketing", "Die Abteilung für IT"], correctIndex: 0, explanation: "Die Personalabteilung ist für alle Mitarbeiterbelange zuständig." },
+      { id: 9, category: "Hörverstehen", prompt: "Was ist ein „Urlaubsantrag“?", audioText: "Dr. Baumann: Füllen Sie den Urlaubsantrag aus und lassen Sie ihn von Ihrem Vorgesetzten unterschreiben.", transcript: "Dr. Baumann: Füllen Sie den Urlaubsantrag aus und lassen Sie ihn von Ihrem Vorgesetzten unterschreiben.", options: ["Ein Formular für Urlaub", "Ein Formular für Krankheit", "Ein Formular für Überstunden", "Ein Formular für Kündigung"], correctIndex: 0, explanation: "Ein Urlaubsantrag ist ein Formular, um Urlaub zu beantragen." },
+      { id: 10, category: "Hörverstehen", prompt: "Wer ist Dr. Baumann?", audioText: "Christian: Guten Morgen, Herr Dr. Baumann. Ich freue mich, mit Ihnen zu arbeiten.", transcript: "Christian: Guten Morgen, Herr Dr. Baumann. Ich freue mich, mit Ihnen zu arbeiten.", options: ["Christians Chef", "Christians Kollege", "Christians Freund", "Christians Vater"], correctIndex: 0, explanation: "Dr. Baumann ist Christians Chef (Vorgesetzter)." },
+      { id: 11, category: "Hörverstehen", prompt: "Was ist ein „Vorgesetzter“?", audioText: "Dr. Baumann: Ihr Vorgesetzter muss den Antrag unterschreiben.", transcript: "Dr. Baumann: Ihr Vorgesetzter muss den Antrag unterschreiben.", options: ["Der Chef / die Führungskraft", "Ein Kollege", "Ein Kunde", "Ein Praktikant"], correctIndex: 0, explanation: "Ein Vorgesetzter ist eine Person mit Weisungsbefugnis (Chef)." },
+      { id: 12, category: "Hörverstehen", prompt: "Was bedeutet „zukommen lassen“?", audioText: "Dr. Baumann: Sie können ihn dann noch der Personalabteilung zukommen lassen.", transcript: "Dr. Baumann: Sie können ihn dann noch der Personalabteilung zukommen lassen.", options: ["Jemandem etwas schicken", "Jemanden anrufen", "Jemanden besuchen", "Jemanden einladen"], correctIndex: 0, explanation: "„Zukommen lassen“ bedeutet, jemandem etwas zuzusenden." },
+      { id: 13, category: "Hörverstehen", prompt: "Was ist die „IT-Abteilung“?", audioText: "Dr. Baumann: Die IT-Abteilung ist für die Computer und das Netzwerk zuständig.", transcript: "Dr. Baumann: Die IT-Abteilung ist für die Computer und das Netzwerk zuständig.", options: ["Die Abteilung für Informationstechnik", "Die Abteilung für Personal", "Die Abteilung für Marketing", "Die Abteilung für Produktion"], correctIndex: 0, explanation: "IT steht für Informationstechnik." },
+      { id: 14, category: "Hörverstehen", prompt: "Was bedeutet „sich zeigen lassen“?", audioText: "Christian: Ich habe mir das Intranet zeigen lassen.", transcript: "Christian: Ich habe mir das Intranet zeigen lassen.", options: ["Jemand zeigt es dir", "Du zeigst es jemandem", "Du siehst es selbst", "Du verstehst es nicht"], correctIndex: 0, explanation: "„Sich etwas zeigen lassen“ bedeutet, dass jemand anderes es dir zeigt." },
+      { id: 15, category: "Hörverstehen", prompt: "Was ist ein „Mitarbeiter“?", audioText: "Dr. Baumann: Alle Mitarbeiter der Firma können das Intranet nutzen.", transcript: "Dr. Baumann: Alle Mitarbeiter der Firma können das Intranet nutzen.", options: ["Eine Person, die in einer Firma arbeitet", "Der Chef", "Ein Kunde", "Ein Praktikant"], correctIndex: 0, explanation: "Ein Mitarbeiter ist eine angestellte Person in einer Firma." },
+
+      // --- LESEVERSTEHEN (15 Fragen) ---
+      { id: 16, category: "Leseverstehen", prompt: "Mail von Christian: Wo hat Christian die Stelle bekommen?", options: ["Bei einer Halbleiterfirma in Dresden", "Bei einer Bank in Mainz", "Bei einer Uni in Paderborn", "In Kalifornien"], correctIndex: 0, explanation: "Christian schreibt: „... ich habe die Stelle bei der Halbleiterfirma Inchip in Dresden bekommen!“" },
+      { id: 17, category: "Leseverstehen", prompt: "Mail von Christian: Was wurde in Dresden wieder aufgebaut?", options: ["Nur die Frauenkirche", "Die zerstörten Barockhäuser und die Frauenkirche", "Nur das Zentrum", "Der Bahnhof"], correctIndex: 1, explanation: "Christian schreibt: „... hat man einige der zerstörten Barockhäuser nach den alten Plänen wieder aufgebaut, ebenso die Frauenkirche...“" },
+      { id: 18, category: "Leseverstehen", prompt: "Mail von Christian: Was kann man in der Sächsischen Schweiz machen?", options: ["Wandern und klettern", "Schwimmen", "Skifahren", "Museen besuchen"], correctIndex: 0, explanation: "Christian schreibt: „Da kann man toll wandern und klettern.“" },
+      { id: 19, category: "Leseverstehen", prompt: "Arbeitsvertrag: Wann beginnt das Arbeitsverhältnis?", options: ["Am 1.7.2016", "Am 1.6.2016", "Am 1.8.2016", "Am 1.1.2016"], correctIndex: 0, explanation: "Im Vertrag steht: „Das unbefristete Arbeitsverhältnis beginnt am 01.07.2016.“" },
+      { id: 20, category: "Leseverstehen", prompt: "Arbeitsvertrag: Wie lange ist die Probezeit?", options: ["Drei Monate", "Sechs Monate", "Ein Jahr", "Zwei Jahre"], correctIndex: 1, explanation: "Im Vertrag steht: „Die Probezeit beträgt sechs Monate.“" },
+      { id: 21, category: "Leseverstehen", prompt: "Arbeitsvertrag: Was ist Christians Tätigkeit?", options: ["Informatiker", "Ingenieur", "Lehrer", "Arzt"], correctIndex: 0, explanation: "Im Vertrag steht: „Der Arbeitnehmer wird angestellt als Informatiker.“" },
+      { id: 22, category: "Leseverstehen", prompt: "Arbeitsvertrag: Wie hoch ist das monatliche Gehalt?", options: ["4.038,00 € brutto", "4.000,00 € netto", "3.500,00 € brutto", "5.000,00 € brutto"], correctIndex: 0, explanation: "Im Vertrag steht: „... ein monatliches Gehalt von 4.038,00 € brutto.“" },
+      { id: 23, category: "Leseverstehen", prompt: "Arbeitsvertrag: Wie viele Stunden pro Woche arbeitet Christian?", options: ["35 Stunden", "38,5 Stunden", "40 Stunden", "45 Stunden"], correctIndex: 2, explanation: "Im Vertrag steht: „Die regelmäßige Arbeitszeit beträgt bei einer 5-Tage-Woche 40 Stunden.“" },
+      { id: 24, category: "Leseverstehen", prompt: "Arbeitsvertrag: Was ist die Kernarbeitszeit?", options: ["8.00-12.00 Uhr", "10.00-15.00 Uhr", "9.00-17.00 Uhr", "8.00-16.00 Uhr"], correctIndex: 1, explanation: "Im Vertrag steht: „... es gilt aber eine Kernarbeitszeit von 10.00-15.00 Uhr.“" },
+      { id: 25, category: "Leseverstehen", prompt: "Arbeitsvertrag: Wie viele Urlaubstage hat Christian?", options: ["25 Tage", "30 Tage", "35 Tage", "40 Tage"], correctIndex: 1, explanation: "Im Vertrag steht: „Der Arbeitnehmer hat Anspruch auf einen Jahresurlaub von 30 Arbeitstagen.“" },
+      { id: 26, category: "Leseverstehen", prompt: "Arbeitsvertrag: Wie lange ist die Kündigungsfrist?", options: ["Vier Wochen zum Monatsende", "Sechs Wochen zum Quartalsende", "Drei Monate", "Zwei Wochen"], correctIndex: 1, explanation: "Im Vertrag steht: „Die Kündigungsfrist für den Arbeitnehmer beträgt sechs Wochen zum Quartalsende.“" },
+      { id: 27, category: "Leseverstehen", prompt: "Intranet: Wo hat Christian studiert?", options: ["In Paderborn", "In Dresden", "In Berkeley", "In Mainz"], correctIndex: 0, explanation: "Im Intranet-Eintrag steht: „... habe an der Uni Paderborn Informationstechnik... studiert.“" },
+      { id: 28, category: "Leseverstehen", prompt: "Intranet: Was ist Christians Aufgabe in der Firma?", options: ["Layoutdesign", "Marketing", "Personal", "Produktion"], correctIndex: 0, explanation: "Im Intranet-Eintrag steht: „Ich bin für das Layoutdesign verantwortlich.“" },
+      { id: 29, category: "Leseverstehen", prompt: "Intranet: Was sucht Christian in Dresden?", options: ["Einen Kletterpartner", "Ein Haus", "Ein Auto", "Einen Job"], correctIndex: 0, explanation: "Im Intranet-Eintrag steht: „... ich suche noch einen Kletterpartner.“" },
+      { id: 30, category: "Leseverstehen", prompt: "Intranet: Warum schreibt Christian den Eintrag? (2 Infos)", options: ["Um sich vorzustellen und einen Kletterpartner zu suchen", "Um zu kündigen", "Um Urlaub zu beantragen", "Um ein Auto zu verkaufen"], correctIndex: 0, explanation: "Er stellt sich vor und sucht einen Kletterpartner." },
+
+      // --- GRAMMATIK (20 Fragen) ---
+      { id: 31, category: "Grammatik", prompt: "„(sich) lassen“ + Verb: „Ich habe mir das Intranet ___ lassen.“", options: ["zeigen", "gezeigt", "zeigte", "zeigend"], correctIndex: 0, explanation: "„lassen“ + Infinitiv: zeigen lassen." },
+      { id: 32, category: "Grammatik", prompt: "„(sich) lassen“ + Verb: „Lassen Sie sich die Passwörter ___ !“", options: ["geben", "gegeben", "gab", "gebend"], correctIndex: 0, explanation: "„lassen“ + Infinitiv: geben lassen." },
+      { id: 33, category: "Grammatik", prompt: "Perfekt von „lassen“ + Verb: „Ich habe mir das Intranet zeigen ___ .“", options: ["lassen", "gelassen", "ließ", "lassend"], correctIndex: 0, explanation: "Perfekt: haben + Infinitiv + lassen (nicht gelassen)." },
+      { id: 34, category: "Grammatik", prompt: "Perfekt von „lassen“ + Verb: „Er hat sich die Haare schneiden ___ .“", options: ["lassen", "gelassen", "ließ", "lassend"], correctIndex: 0, explanation: "Perfekt: hat ... schneiden lassen." },
+      { id: 35, category: "Grammatik", prompt: "Mit Modalverb: „Ich muss mir das Intranet zeigen ___ .“", options: ["lassen", "gelassen", "ließ", "lassend"], correctIndex: 0, explanation: "Modalverb + Infinitiv + lassen: muss ... zeigen lassen." },
+      { id: 36, category: "Grammatik", prompt: "Wo steht „lassen“ im Satz mit Modalverb?", options: ["Vor dem Infinitiv des 2. Verbs", "Nach dem Infinitiv des 2. Verbs", "Am Satzanfang", "Am Satzende"], correctIndex: 1, explanation: "„lassen“ steht nach dem Infinitiv des 2. Verbs (zeigen lassen)." },
+      { id: 37, category: "Grammatik", prompt: "Was bedeutet „sich etwas zeigen lassen“?", options: ["Jemand zeigt es dir", "Du zeigst es jemandem", "Du siehst es selbst", "Du verstehst es nicht"], correctIndex: 0, explanation: "„Sich etwas zeigen lassen“ bedeutet, dass jemand anderes es dir zeigt." },
+      { id: 38, category: "Grammatik", prompt: "Passiv-Ersatz: „Das Auto muss repariert werden.“ = „Ich muss das Auto reparieren ___ .“", options: ["lassen", "werden", "sein", "haben"], correctIndex: 0, explanation: "„lassen“ + Infinitiv als Passiv-Ersatz: reparieren lassen." },
+      { id: 39, category: "Grammatik", prompt: "Passiv-Ersatz: „Die Haare werden geschnitten.“ = „Er lässt sich die Haare ___ .“", options: ["schneiden", "geschnitten", "schnitt", "schneidend"], correctIndex: 0, explanation: "„sich die Haare schneiden lassen“." },
+      { id: 40, category: "Grammatik", prompt: "„Lassen Sie sich die Passwörter geben!“ Was ist das für ein Satz?", options: ["Imperativ", "Frage", "Aussagesatz", "Nebensatz"], correctIndex: 0, explanation: "Es ist ein Imperativ (Aufforderung)." },
+      { id: 41, category: "Grammatik", prompt: "Perfekt: „Ich habe mir das Intranet zeigen lassen.“ Wo steht „lassen“?", options: ["Am Satzende", "Position 2", "Position 1", "Vor dem Infinitiv"], correctIndex: 0, explanation: "Im Perfekt steht „lassen“ am Satzende." },
+      { id: 42, category: "Grammatik", prompt: "Welcher Satz ist korrekt?", options: ["Ich muss mir das Intranet zeigen lassen.", "Ich muss mir das Intranet lassen zeigen.", "Ich muss mir lassen das Intranet zeigen.", "Ich lassen muss mir das Intranet zeigen."], correctIndex: 0, explanation: "Modalverb + Infinitiv + lassen: muss ... zeigen lassen." },
+      { id: 43, category: "Grammatik", prompt: "Welcher Satz ist korrekt (Perfekt)?", options: ["Ich habe mir das Intranet zeigen lassen.", "Ich habe mir das Intranet gelassen zeigen.", "Ich habe mir das Intranet lassen gezeigt.", "Ich habe mir lassen das Intranet zeigen."], correctIndex: 0, explanation: "Perfekt: habe ... zeigen lassen (nicht gelassen)." },
+      { id: 44, category: "Grammatik", prompt: "Was bedeutet „sich etwas geben lassen“?", options: ["Jemand gibt es dir", "Du gibst es jemandem", "Du nimmst es selbst", "Du verlierst es"], correctIndex: 0, explanation: "„Sich etwas geben lassen“ bedeutet, dass jemand anderes es dir gibt." },
+      { id: 45, category: "Grammatik", prompt: "Passiv-Ersatz: „Das Zimmer wird renoviert.“ = „Wir lassen das Zimmer ___ .“", options: ["renovieren", "renoviert", "renovierte", "renovierend"], correctIndex: 0, explanation: "„lassen“ + Infinitiv: renovieren lassen." },
+      { id: 46, category: "Grammatik", prompt: "„Lassen Sie sich dort die Passwörter geben!“ Wer gibt die Passwörter?", options: ["Die IT-Abteilung", "Christian", "Dr. Baumann", "Die Personalabteilung"], correctIndex: 0, explanation: "Die IT-Abteilung gibt die Passwörter." },
+      { id: 47, category: "Grammatik", prompt: "Was ist der Unterschied zwischen „lassen“ und „gelassen“?", options: ["„lassen“ ist Infinitiv, „gelassen“ ist Partizip Perfekt", "Kein Unterschied", "„gelassen“ ist Infinitiv", "„lassen“ ist Partizip"], correctIndex: 0, explanation: "„lassen“ ist der Infinitiv, „gelassen“ das Partizip Perfekt." },
+      { id: 48, category: "Grammatik", prompt: "Welcher Satz ist korrekt (mit Modalverb)?", options: ["Ich muss mir das Intranet zeigen lassen.", "Ich muss mir das Intranet lassen zeigen.", "Ich muss mir das Intranet zeigen gelassen.", "Ich muss mir das Intranet gelassen zeigen."], correctIndex: 0, explanation: "Modalverb + Infinitiv + lassen: muss ... zeigen lassen." },
+      { id: 49, category: "Grammatik", prompt: "„Ich habe mir das Intranet zeigen lassen.“ Was ist das für eine Zeitform?", options: ["Perfekt", "Präsens", "Präteritum", "Futur"], correctIndex: 0, explanation: "Es ist das Perfekt (habe ... lassen)." },
+      { id: 50, category: "Grammatik", prompt: "„Lassen Sie sich die Passwörter geben!“ Was ist „sich“ für ein Wort?", options: ["Reflexivpronomen", "Personalpronomen", "Possessivpronomen", "Relativpronomen"], correctIndex: 0, explanation: "„sich“ ist ein Reflexivpronomen." },
+
+      // --- WORTSCHATZ (10 Fragen) ---
+      { id: 51, category: "Wortschatz", prompt: "Was ist ein „Arbeitsvertrag“?", options: ["Ein Vertrag zwischen Arbeitgeber und Arbeitnehmer", "Ein Vertrag zwischen zwei Firmen", "Ein Mietvertrag", "Ein Kaufvertrag"], correctIndex: 0, explanation: "Der Arbeitsvertrag regelt die Rechte und Pflichten von Arbeitgeber und Arbeitnehmer." },
+      { id: 52, category: "Wortschatz", prompt: "Was ist die „Probezeit“?", options: ["Die Zeit, in der man den Job testet", "Die Zeit nach der Kündigung", "Die Urlaubszeit", "Die Arbeitszeit"], correctIndex: 0, explanation: "Die Probezeit ist eine Testphase am Anfang des Arbeitsverhältnisses." },
+      { id: 53, category: "Wortschatz", prompt: "Was ist die „Kündigung“?", options: ["Die Beendigung des Arbeitsverhältnisses", "Die Verlängerung des Vertrags", "Die Gehaltserhöhung", "Der Urlaubsantrag"], correctIndex: 0, explanation: "Die Kündigung beendet das Arbeitsverhältnis." },
+      { id: 54, category: "Wortschatz", prompt: "Was ist die „Kündigungsfrist“?", options: ["Die Zeit, die man vor der Kündigung einhalten muss", "Die Zeit nach der Kündigung", "Die Arbeitszeit", "Die Urlaubszeit"], correctIndex: 0, explanation: "Die Kündigungsfrist ist die Frist, die vor dem Ende des Arbeitsverhältnisses einzuhalten ist." },
+      { id: 55, category: "Wortschatz", prompt: "Was sind „Überstunden“?", options: ["Stunden, die man mehr arbeitet als vereinbart", "Stunden, die man weniger arbeitet", "Die Pausen", "Die Urlaubstage"], correctIndex: 0, explanation: "Überstunden sind Arbeitsstunden, die über die vereinbarte Arbeitszeit hinausgehen." },
+      { id: 56, category: "Wortschatz", prompt: "Was ist ein „Intranet“?", options: ["Ein internes Netzwerk einer Firma", "Das Internet", "Ein Telefon", "Ein Computer"], correctIndex: 0, explanation: "Das Intranet ist ein firmeninternes Netzwerk." },
+      { id: 57, category: "Wortschatz", prompt: "Was ist ein „Passwort“?", options: ["Ein geheimes Wort zum Login", "Ein Ausweis", "Ein Schlüssel", "Ein Vertrag"], correctIndex: 0, explanation: "Ein Passwort ist ein geheimes Wort zur Authentifizierung." },
+      { id: 58, category: "Wortschatz", prompt: "Was ist die „Personalabteilung“?", options: ["Die Abteilung für Mitarbeiterfragen", "Die Abteilung für Produktion", "Die Abteilung für Marketing", "Die Abteilung für IT"], correctIndex: 0, explanation: "Die Personalabteilung ist für alle Mitarbeiterbelange zuständig." },
+      { id: 59, category: "Wortschatz", prompt: "Was ist ein „Layoutdesign“?", options: ["Das Design von Layouts (z.B. für Chips)", "Das Design von Kleidung", "Das Design von Möbeln", "Das Design von Autos"], correctIndex: 0, explanation: "Layoutdesign ist das Design von Layouts (z.B. für Mikrochips)." },
+      { id: 60, category: "Wortschatz", prompt: "Was ist ein „Halbleiter“?", options: ["Ein Material, das Strom leiten kann (z.B. für Chips)", "Ein Leiter aus Metall", "Ein Isolator", "Ein Kabel"], correctIndex: 0, explanation: "Halbleiter sind Materialien, die in der Elektronik verwendet werden." },
+
+      // --- LÜCKENTEXT (5 Fragen) ---
+      { id: 61, category: "Lückentext", prompt: "Ergänzen Sie das Verb: „Ich habe mir das Intranet zeigen ___ .“", options: ["lassen", "gelassen", "ließ", "lassend"], correctIndex: 0, explanation: "Perfekt: zeigen lassen." },
+      { id: 62, category: "Lückentext", prompt: "Ergänzen Sie das Verb: „Lassen Sie sich die Passwörter ___ !“", options: ["geben", "gegeben", "gab", "gebend"], correctIndex: 0, explanation: "lassen + Infinitiv: geben lassen." },
+      { id: 63, category: "Lückentext", prompt: "Ergänzen Sie das Partizip: „Ich habe mir die Haare schneiden ___ .“", options: ["lassen", "gelassen", "ließ", "lassend"], correctIndex: 0, explanation: "Perfekt: schneiden lassen." },
+      { id: 64, category: "Lückentext", prompt: "Ergänzen Sie die Präposition: „Ich freue mich ___ die neue Arbeit.“", options: ["auf", "für", "über", "an"], correctIndex: 0, explanation: "„sich freuen auf“ + Akkusativ." },
+      { id: 65, category: "Lückentext", prompt: "Ergänzen Sie die Präposition: „Ich habe mich ___ die Stelle beworben.“", options: ["um", "für", "auf", "an"], correctIndex: 0, explanation: "„sich bewerben um“ + Akkusativ." }
+    ];
+
+    let activeCategory = "Alle Rubriken";
+    let filteredQuestions = [...QUESTIONS];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const categoryTabsEl = document.getElementById("category-tabs");
+    const qNumEl = document.getElementById("q-num");
+    const qCatEl = document.getElementById("q-cat");
+    const qTextEl = document.getElementById("q-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackContainer = document.getElementById("feedback-container");
+    const nextBtn = document.getElementById("next-btn");
+    const audioContainer = document.getElementById("audio-container");
+    const scoreValEl = document.getElementById("score-val");
+    const maxScoreValEl = document.getElementById("max-score-val");
+    const questionView = document.getElementById("question-view");
+    const resultView = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxEl = document.getElementById("final-max");
+
+    function renderCategories() {
+      categoryTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "Alle Rubriken" ? QUESTIONS.length : QUESTIONS.filter(q => q.category === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "cat-btn " + (activeCategory === cat ? "active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          filterQuestions();
+          renderCategories();
+        };
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function filterQuestions() {
+      if (activeCategory === "Alle Rubriken") {
+        filteredQuestions = [...QUESTIONS];
+      } else {
+        filteredQuestions = QUESTIONS.filter(q => q.category === activeCategory);
+      }
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      renderQuestion();
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playAudio(text) {
+      if (!("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= filteredQuestions.length) {
+        showResult();
+        return;
+      }
+
+      answered = false;
+      const q = filteredQuestions[currentIndex];
+
+      qNumEl.textContent = `Frage ${currentIndex + 1} / ${filteredQuestions.length}`;
+      qCatEl.textContent = q.category;
+      qTextEl.textContent = q.prompt;
+
+      audioContainer.innerHTML = "";
+      if (q.audioText && q.transcript) {
+        const audioBox = document.createElement("div");
+        audioBox.className = "audio-box";
+        
+        const ctrl = document.createElement("div");
+        ctrl.className = "audio-controls";
+        
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "audio-btn primary";
+        listenBtn.textContent = "Hören";
+        listenBtn.onclick = () => playAudio(q.audioText);
+        
+        const transBtn = document.createElement("button");
+        transBtn.className = "audio-btn";
+        transBtn.textContent = "Transkript anzeigen";
+        
+        const transDiv = document.createElement("div");
+        transDiv.className = "transcript";
+        transDiv.textContent = q.transcript;
+        
+        transBtn.onclick = () => {
+          if (transDiv.style.display === "none" || transDiv.style.display === "") {
+            transDiv.style.display = "block";
+            transBtn.textContent = "Transkript ausblenden";
+          } else {
+            transDiv.style.display = "none";
+            transBtn.textContent = "Transkript anzeigen";
+          }
+        };
+
+        ctrl.appendChild(listenBtn);
+        ctrl.appendChild(transBtn);
+        audioBox.appendChild(ctrl);
+        audioBox.appendChild(transDiv);
+        audioContainer.appendChild(audioBox);
+      }
+
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => checkAnswer(i);
+        optionsContainer.appendChild(btn);
+      });
+
+      feedbackContainer.innerHTML = "";
+      nextBtn.style.display = "none";
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      
+      const q = filteredQuestions[currentIndex];
+      const allBtns = optionsContainer.querySelectorAll(".opt-btn");
+      const letters = ["A", "B", "C", "D"];
+      
+      allBtns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correctIndex) {
+          btn.classList.add("correct");
+        } else if (i === selectedIndex && selectedIndex !== q.correctIndex) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("disabled");
+        }
+      });
+
+      const isCorrect = selectedIndex === q.correctIndex;
+      if (isCorrect) {
+        score++;
+        scoreValEl.textContent = score;
+      }
+
+      const fb = document.createElement("div");
+      fb.className = "feedback " + (isCorrect ? "ok" : "err");
+      fb.innerHTML = `
+        <div class="head">${isCorrect ? "Richtig gelöst! (+1 Punkt)" : `Nicht ganz – richtig ist ${letters[q.correctIndex]}: „${q.options[q.correctIndex]}“.`}</div>
+        <div class="desc">${q.explanation}</div>
+      `;
+      feedbackContainer.appendChild(fb);
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      currentIndex++;
+      if (currentIndex < filteredQuestions.length) {
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      finalScoreEl.textContent = score;
+      finalMaxEl.textContent = filteredQuestions.length;
+    }
+
+    function restartQuiz() {
+      stopSpeech();
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    nextBtn.onclick = nextQuestion;
+    document.getElementById("reset-btn").onclick = restartQuiz;
+
+    // Initial starten
+    renderCategories();
+    renderQuestion();
+  </script>
+</body>
+</html>
